@@ -203,8 +203,10 @@ instead, but proto only reads that config while the working directory is inside
 the home directory, so projects on other volumes (for example `/Volumes/...`)
 never see plugins registered there.
 
-Live tests download upstream metadata and Flutter archives, and are intentionally
-excluded from the default CI suite:
+Rust tests call plugin functions directly. The Flutter monorepo CI job runs
+the compiled WASM plugins through proto and Moon, including SDK installation.
+Optional live tests use `curl` to check release metadata, archive URLs, and
+checksums against Flutter's public manifests:
 
 ```sh
 cargo test --all-targets --features live-tests
