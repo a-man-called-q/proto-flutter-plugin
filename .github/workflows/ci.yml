@@ -62,7 +62,7 @@ jobs:
       - name: Build local plugin
         run: moon run :build
 
-      - name: Verify Proto 0.62 compatibility
+      - name: Verify pinned proto compatibility
         working-directory: examples/flutter-monorepo
         run: |
           proto --version
