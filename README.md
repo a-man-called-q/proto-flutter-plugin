@@ -5,7 +5,7 @@
 
 A community [WASM plugin](https://moonrepo.dev/docs/proto/wasm-plugin) for [proto](https://github.com/moonrepo/proto) that manages [Flutter](https://flutter.dev/) SDK versions.
 
-Requires [proto](https://github.com/moonrepo/proto) >= 0.60.0 (validated with 0.62.3)
+Requires [proto](https://github.com/moonrepo/proto) >= 0.60.0 (validated with 0.65.2)
 
 ## Installation
 
@@ -25,7 +25,7 @@ flutter = "github://a-man-called-q/proto-flutter-plugin"
 
 ```sh
 # Install Flutter
-proto install flutter 3.29
+proto install flutter 3.50
 
 # Use Flutter
 proto run flutter -- --version
@@ -34,7 +34,7 @@ proto run flutter -- --version
 proto versions flutter
 
 # Pin a version in the current directory
-proto pin flutter 3.29
+proto pin flutter 3.50
 ```
 
 Invoking Flutter without arguments is also supported:
@@ -72,7 +72,7 @@ base-url = "https://storage.googleapis.com/flutter_infra_release/releases"
 ## Notes
 
 - Version 0.4.2 requires proto >= 0.60.0 because the WASM plugin context and
-  configuration APIs changed in proto 0.60. Proto 0.62.3 is covered by CI.
+  configuration APIs changed in proto 0.60. Proto 0.65.2 is covered by CI.
 - Supports version aliases: `stable`, `beta`, `latest`
 - Does not support channel switching via `flutter channel` — use `proto install flutter beta` instead
 - Only includes compatible stable and beta channel versions with non-zero MAJOR part
@@ -119,7 +119,7 @@ packages, a Pub workspace, a Moon dependency graph, and CI-ready tasks, see the
 Pin Flutter and register the plugin in the consumer repository:
 
 ```toml
-flutter = "3.44.8"
+flutter = "3.50.4"
 
 [plugins.tools]
 flutter = "github://a-man-called-q/proto-flutter-plugin"
@@ -162,11 +162,16 @@ The native architecture and compatibility baseline are documented in the
 
 ## Contributing
 
-The development toolchain is pinned with proto. Install it and use Moon for the
-standard workflow:
+The development toolchain is pinned in `.prototools`. On proto versions that
+require trust, review the file and run `proto trust .prototools` from the
+repository root so proto loads the local plugin. Build the plugin before
+installing Flutter on a fresh checkout.
 
 ```sh
-proto install
+proto install moon
+proto install rust
+moon run :build
+proto install flutter
 moon run :ci
 ```
 
@@ -176,7 +181,7 @@ also be smoke-tested directly:
 ```sh
 moon run :build
 proto --log trace versions flutter --aliases
-proto run flutter 3.44.8 -- --version
+proto run flutter 3.50.4 -- --version
 ```
 
 To register this local debug plugin for all projects on the machine, run the
@@ -185,11 +190,11 @@ it if the repository is moved:
 
 ```sh
 proto plugin add flutter "file://$(pwd)/target/wasm32-wasip1/debug/flutter_tool.wasm" --to global
-proto install flutter 3.44.8 --pin global
+proto install flutter 3.50.4 --pin global
 proto plugin info flutter
 proto versions flutter --aliases
-proto run flutter 3.44.8 -- --version
-proto run --exe dart flutter 3.44.8 -- --version
+proto run flutter 3.50.4 -- --version
+proto run --exe dart flutter 3.50.4 -- --version
 ```
 
 `--to global` writes to `~/.proto/.prototools`, which proto loads from any

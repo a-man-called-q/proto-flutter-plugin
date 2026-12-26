@@ -25,7 +25,9 @@ moon run :build
 cd examples/flutter-monorepo
 ```
 
-Install Flutter and run the inferred checks:
+If proto reports an untrusted configuration, review the example's
+`.prototools` and run `proto trust .prototools` from this directory.
+Then install Flutter and run the inferred checks:
 
 ```sh
 proto install flutter
@@ -50,9 +52,9 @@ The checked-in `.prototools` uses the local debug WASM build so CI tests the
 current source. Replace its plugin locator when copying this example:
 
 ```toml
-proto = "0.62.3"
+proto = "0.65.2"
 moon = "2.6.0"
-flutter = "3.44.8"
+flutter = "3.50.4"
 
 [plugins.tools]
 flutter = "github://a-man-called-q/proto-flutter-plugin"

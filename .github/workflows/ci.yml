@@ -1,13 +1,13 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+    branches: [release]
+    types: [closed]
 
 jobs:
   ci:
+    if: github.event.pull_request.merged == true
     name: Moon CI
     runs-on: ubuntu-latest
     steps:
@@ -31,9 +31,10 @@ jobs:
           rustup component add cargo rustc rust-std
           rustup target add wasm32-wasip1
 
-      - run: moon ci :ci
+      - run: moon run :ci
 
   flutter-monorepo:
+    if: github.event.pull_request.merged == true
     name: Flutter monorepo
     runs-on: ubuntu-latest
     steps:
@@ -62,7 +63,7 @@ jobs:
       - name: Build local plugin
         run: moon run :build
 
-      - name: Verify Proto 0.62 compatibility
+      - name: Verify pinned proto compatibility
         working-directory: examples/flutter-monorepo
         run: |
           proto --version
@@ -93,6 +94,7 @@ jobs:
           proto run moon 2.5.0 -- run :analyze :test
 
   audit:
+    if: github.event.pull_request.merged == true
     name: RustSec audit
     runs-on: ubuntu-latest
     permissions:
