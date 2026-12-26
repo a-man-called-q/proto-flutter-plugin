@@ -99,21 +99,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # The ignored advisories only affect host-side test dependencies
-      # (`wasmtime` through `extism`, and `rsa`), which are not linked into the
-      # released WASM artifacts. `wasmtime` is pinned by `extism` upstream and
-      # `rsa` has no fixed release. Drop an ID once its crate can be upgraded.
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+
+      # Keep full reports in the job log, outside the Checks API size limit.
       - name: Audit Proto plugin lockfile
-        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          ignore: RUSTSEC-2023-0071,RUSTSEC-2026-0222,RUSTSEC-2026-0269,RUSTSEC-2026-0316,RUSTSEC-2026-0327
+        run: cargo audit --file Cargo.lock
+
       - name: Audit Moon toolchain lockfile
-        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          working-directory: crates/flutter-toolchain
-          ignore: RUSTSEC-2023-0071,RUSTSEC-2026-0222,RUSTSEC-2026-0269,RUSTSEC-2026-0316,RUSTSEC-2026-0327
+        if: ${{ !cancelled() }}
+        run: cargo audit --file crates/flutter-toolchain/Cargo.lock

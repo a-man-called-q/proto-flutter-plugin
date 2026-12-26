@@ -31,7 +31,7 @@ thread_local! {
     static PARSED_DIST: RefCell<Option<(String, Rc<FlutterDist>)>> = const { RefCell::new(None) };
 }
 
-#[plugin_fn]
+#[cfg_attr(not(test), plugin_fn)]
 pub fn register_tool(Json(_): Json<RegisterToolInput>) -> FnResult<Json<RegisterToolOutput>> {
     Ok(Json(RegisterToolOutput {
         name: NAME.into(),
@@ -80,14 +80,28 @@ pub fn download_prebuilt(
     let config = get_tool_config::<FlutterPluginConfig>()?;
     validate_base_url(&config.base_url)?;
     let response = fetch_dist(env, &config.base_url)?;
-    let release = select_release(env, &response, version_spec)?;
-    let download_url = build_download_url(&config.base_url, release);
+    Ok(Json(download_for(
+        env,
+        &response,
+        version_spec,
+        &config.base_url,
+    )?))
+}
 
-    Ok(Json(DownloadPrebuiltOutput {
+fn download_for(
+    env: &HostEnvironment,
+    response: &FlutterDist,
+    version_spec: &VersionSpec,
+    base_url: &str,
+) -> FnResult<DownloadPrebuiltOutput> {
+    let release = select_release(env, response, version_spec)?;
+    let download_url = build_download_url(base_url, release);
+
+    Ok(DownloadPrebuiltOutput {
         download_url,
         checksum: Some(Checksum::sha256(release.sha256.clone())),
         ..DownloadPrebuiltOutput::default()
-    }))
+    })
 }
 
 #[plugin_fn]
@@ -96,7 +110,11 @@ pub fn locate_executables(
 ) -> FnResult<Json<LocateExecutablesOutput>> {
     let env = get_host_environment()?;
 
-    Ok(Json(LocateExecutablesOutput {
+    Ok(Json(executables_for(env)))
+}
+
+fn executables_for(env: &HostEnvironment) -> LocateExecutablesOutput {
+    LocateExecutablesOutput {
         exes: HashMap::from_iter([
             (
                 "flutter".into(),
@@ -114,10 +132,10 @@ pub fn locate_executables(
             ),
         ]),
         ..LocateExecutablesOutput::default()
-    }))
+    }
 }
 
-#[plugin_fn]
+#[cfg_attr(not(test), plugin_fn)]
 pub fn detect_version_files(
     Json(_): Json<DetectVersionInput>,
 ) -> FnResult<Json<DetectVersionOutput>> {
@@ -127,14 +145,14 @@ pub fn detect_version_files(
     }))
 }
 
-#[plugin_fn]
+#[cfg_attr(not(test), plugin_fn)]
 pub fn pre_run(Json(input): Json<RunHook>) -> FnResult<Json<RunHookResult>> {
     validate_run_args(&input.passthrough_args)?;
 
     Ok(Json(RunHookResult::default()))
 }
 
-#[plugin_fn]
+#[cfg_attr(not(test), plugin_fn)]
 pub fn parse_version_file(
     Json(input): Json<ParseVersionFileInput>,
 ) -> FnResult<Json<ParseVersionFileOutput>> {
@@ -512,4 +530,28 @@ mod tests {
             .and_then(|constraint| UnresolvedVersionSpec::parse(constraint).ok())
             .is_some());
     }
+}
+
+#[cfg(test)]
+mod download_test;
+#[cfg(test)]
+mod hooks_test;
+#[cfg(test)]
+mod metadata_test;
+#[cfg(test)]
+mod versions_test;
+
+#[cfg(all(test, feature = "live-tests"))]
+fn live_dist(env: &HostEnvironment) -> FlutterDist {
+    let url = format!("{DEFAULT_BASE_URL}/releases_{}.json", get_os_as_str(env));
+    let output = std::process::Command::new("curl")
+        .args(["-fsSL", "--max-time", "60", &url])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    json::from_slice(&output.stdout).unwrap()
 }

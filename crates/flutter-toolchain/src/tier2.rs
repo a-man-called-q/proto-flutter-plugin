@@ -49,7 +49,7 @@ pub fn define_requirements(
     Ok(Json(DefineRequirementsOutput::default()))
 }
 
-#[plugin_fn]
+#[cfg_attr(target_arch = "wasm32", plugin_fn)]
 pub fn extend_project_graph(
     Json(input): Json<ExtendProjectGraphInput>,
 ) -> FnResult<Json<ExtendProjectGraphOutput>> {

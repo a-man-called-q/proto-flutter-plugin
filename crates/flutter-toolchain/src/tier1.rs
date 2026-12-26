@@ -4,7 +4,7 @@ use moon_config::LanguageType;
 use moon_pdk_api::*;
 use schematic::SchemaBuilder;
 
-#[plugin_fn]
+#[cfg_attr(target_arch = "wasm32", plugin_fn)]
 pub fn register_toolchain(
     Json(_): Json<RegisterToolchainInput>,
 ) -> FnResult<Json<RegisterToolchainOutput>> {
